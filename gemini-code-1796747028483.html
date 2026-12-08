@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pilot's Chronograph 43 – 3D CAD V4</title>
+<style>
+:root{--bg:#e9ebee;--fg:#16191d;--card:rgba(255,255,255,.82);--bd:rgba(0,0,0,.12);--ac:#14305c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--fg:#eceef1;--card:rgba(30,34,40,.82);--bd:rgba(255,255,255,.16);--ac:#6f9be0}}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#ui{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
+button{pointer-events:auto;font:600 14px system-ui,sans-serif;padding:10px 16px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);backdrop-filter:blur(8px);cursor:pointer}
+button.p{background:var(--ac);color:#fff;border-color:transparent}
+#t{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;font-size:13px;line-height:1.4;pointer-events:none}
+#t b{font-size:16px;display:block}
+#p{color:var(--fg);position:fixed;right:12px;top:calc(68px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--bd);font-size:12px;backdrop-filter:blur(8px);width:150px}.sw{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.sw span{width:100%}.sw b{width:24px;height:24px;border-radius:50%;border:2px solid var(--bd);cursor:pointer;display:inline-block}.sw b.on{outline:2px solid var(--ac);outline-offset:1px}#ch{font:600 22px ui-monospace,monospace;margin-top:4px}
+#tp{position:fixed;right:12px;top:calc(32px + env(safe-area-inset-top,0px));padding:6px 12px;font-size:12px;border-radius:8px;z-index:10}
+#m{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:16px;font-size:12px;opacity:.7}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="t"><b>IWC Pilot’s Watch Chronograph 43 · V4</b>Drag to rotate · scroll/pinch to zoom<br><span id="s"></span><div id="ch">00:00.0</div></div>
+<div id="m"></div>
+<button id="tp">Hide options</button>
+<div id="p"><div class="sw"><span>Dial</span><b data-d="blue" class="on" style="background:#17386b"></b><b data-d="black" style="background:#0c0c0d"></b><b data-d="tiffany" style="background:#6fd1c9"></b></div><div class="sw"><span>Background</span><b data-g="light" style="background:#e9ebee"></b><b data-g="navy" class="on" style="background:#0b1730"></b><b data-g="black" style="background:#000"></b></div><div class="sw"><span>Strap colour</span><b data-s="black" style="background:#111"></b><b data-s="brown" style="background:#5b3522"></b><b data-s="dark" class="on" style="background:#1a0e07"></b></div><label>Strap angle<input id="sa" type="range" min="-70" max="40" value="-11" style="width:100%"></label></div>
+<div id="ui">
+<button id="bv">Front view</button><button id="bs">Side view</button><button id="bx">Exploded</button><button id="br">Auto-spin</button>
+<button id="bc">Chrono start</button><button id="bz">Reset</button><button id="be" class="p">Export STL</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+var T=THREE,cv=document.getElementById('c'),$=function(i){return document.getElementById(i)};
+if(!T){document.body.innerHTML='<p style="padding:20px">three.js failed to load.</p>';return}
+var R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false,preserveDrawingBuffer:false});
+R.setPixelRatio(Math.min(Math.max(devicePixelRatio,2),3));R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.0;
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+var dark=matchMedia('(prefers-color-scheme: dark)').matches;
+var S=new T.Scene();S.background=new T.Color(0x0b1730);document.body.style.color='#eceef1';
+var cam=new T.PerspectiveCamera(30,1,1,600);
+
+/* ---- studio environment for reflections ---- */
+var es=new T.Scene();es.background=new T.Color(0x20242a);
+function panel(w,h,x,y,z,c,i){var m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)}
+es.background=new T.Color(0x12151a);panel(90,40,0,70,50,0xffffff,9);panel(18,100,-75,0,40,0xffffff,8);panel(18,100,75,0,40,0xffffff,8);panel(140,14,0,-55,45,0xffffff,3);panel(60,60,-40,30,-70,0xdde6ff,3);panel(12,90,-35,0,75,0xffffff,10);panel(12,90,38,0,75,0xffffff,6);
+var pm=new T.PMREMGenerator(R);S.environment=pm.fromScene(es,0.02).texture;
+
+/* ---- materials ---- */
+var bc=document.createElement('canvas');bc.width=8;bc.height=1024;var bq=bc.getContext('2d');for(var y=0;y<1024;y++){var v=105+Math.random()*150|0;bq.fillStyle='rgb('+v+','+v+','+v+')';bq.fillRect(0,y,8,1)}
+var brush=new T.CanvasTexture(bc);brush.wrapS=brush.wrapT=T.RepeatWrapping;brush.anisotropy=8;
+var steel=new T.MeshStandardMaterial({color:0xc3c7cb,metalness:1,roughness:.58,roughnessMap:brush,bumpMap:brush,bumpScale:.35,envMapIntensity:.8});
+var steelP=new T.MeshStandardMaterial({color:0xd6d9dc,metalness:1,roughness:.18,envMapIntensity:1.0});
+var gc=document.createElement('canvas');gc.width=gc.height=256;var gx=gc.getContext('2d');gx.fillStyle='#808080';gx.fillRect(0,0,256,256);for(var i=0;i<9000;i++){var v=90+Math.random()*100|0;gx.fillStyle='rgb('+v+','+v+','+v+')';gx.beginPath();gx.arc(Math.random()*256,Math.random()*256,1+Math.random()*2,0,7);gx.fill()}
+var grain=new T.CanvasTexture(gc);grain.wrapS=grain.wrapT=T.RepeatWrapping;grain.repeat.set(.3,.3);
+var rubber=new T.MeshPhysicalMaterial({color:0x0d0703,metalness:0,roughness:.58,bumpMap:grain,bumpScale:.6,clearcoat:.2,clearcoatRoughness:.55,envMapIntensity:.4});var stitchM=new T.MeshStandardMaterial({color:0xe6d9bd,roughness:.8});var stitches=[];
+var lumeM=new T.MeshStandardMaterial({color:0xf4f1e4,roughness:.5,emissive:0x2a2a22});
+var darkM=new T.MeshStandardMaterial({color:0x1a1c20,metalness:.8,roughness:.4});
+var redM=new T.MeshStandardMaterial({color:0x450909,roughness:.45,metalness:.2,envMapIntensity:.8});
+var glassM=new T.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:0,transparent:true,opacity:.012,envMapIntensity:.25,depthWrite:false});
+
+/* ---- dial texture (drawn 1:1 from photo layout; 1px photo = 1.85 canvas px) ---- */
+var N=4096,dc=document.createElement('canvas');dc.width=dc.height=N;var g=dc.getContext('2d'),C=N/2,K=N/1024*1.85;
+function P(a,r){return[C+Math.sin(a)*r*K,C-Math.cos(a)*r*K]}
+var DN=new Date(),DAY=['SUN','MON','TUE','WED','THU','FRI','SAT'][DN.getDay()],DTE=String(DN.getDate());
+var TH={blue:{a:'#1b3f78',b:'#0d2550',sa:'#27508f',sb:'#0a1f45',s1:'#173868',s2:'#0b2349',s3:'#08162f',sr:'rgba(120,160,220,.22)'},black:{a:'#222224',b:'#0a0a0b',sa:'#2c2c2f',sb:'#060607',s1:'#151517',s2:'#050506',s3:'#000',sr:'rgba(200,200,210,.14)'},tiffany:{a:'#86dcd4',b:'#4cbab1',sa:'#98e4dc',sb:'#3ea9a0',s1:'#5fc9c0',s2:'#3fb0a7',s3:'#2c8f87',sr:'rgba(255,255,255,.25)',sh:1}};
+function draw(th){g.shadowBlur=0;g.globalAlpha=1;var gr=g.createRadialGradient(C,C,0,C,C,C);gr.addColorStop(0,th.a);gr.addColorStop(1,th.b);g.fillStyle=gr;g.fillRect(0,0,N,N);
+g.globalAlpha=.5;for(var i=0;i<720;i++){var a=i/720*Math.PI*2,p=P(a,270);g.strokeStyle=i%2?th.sa:th.sb;g.lineWidth=2;g.beginPath();g.moveTo(C,C);g.lineTo(p[0],p[1]);g.stroke()}g.globalAlpha=1;
+function sub(dx,dy,r){var x=C+dx*K,y=C+dy*K;
+ var q=g.createRadialGradient(x,y,0,x,y,r*K);q.addColorStop(0,th.s1);q.addColorStop(1,th.s2);g.fillStyle=q;g.beginPath();g.arc(x,y,r*K,0,7);g.fill();
+ g.strokeStyle=th.s3;g.lineWidth=4;g.stroke();g.strokeStyle=th.sr;g.lineWidth=1.5;for(var k=1;k<40;k++){g.beginPath();g.arc(x,y,r*K*k/40,0,7);g.stroke()}return[x,y]}
+function tick(x,y,r,n,l,w){g.strokeStyle='#f2f2ee';g.lineWidth=w*K*.45;for(var i=0;i<n;i++){var a=i/n*Math.PI*2;g.beginPath();g.moveTo(x+Math.sin(a)*r*K,y-Math.cos(a)*r*K);g.lineTo(x+Math.sin(a)*(r-l)*K,y-Math.cos(a)*(r-l)*K);g.stroke()}}
+function lab(t,x,y,s){g.fillStyle='#f4f4f0';g.font='600 '+s*K+'px Helvetica,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y)}
+var sd=[[0,-115,'30m'],[-125,-5,'sec'],[0,120,'12h']];
+sd.forEach(function(s){var c=sub(s[0],s[1],80),x=c[0],y=c[1],k=s[2];
+ tick(x,y,75,k=='sec'?60:k=='30m'?30:12,k=='sec'?6:9,2);
+ var lb=k=='30m'?[['30',0,-45],['20',-38,20],['10',39,20]]:k=='sec'?[['60',0,-46],['20',40,23],['40',-40,23]]:[['9',-50,0],['3',50,0],['6',0,50],['12',0,-46]];
+ lb.forEach(function(l){lab(l[0],x+l[1]*K,y+l[2]*K,27)})});
+if(th.sh){g.shadowColor='rgba(8,60,66,.75)';g.shadowBlur=9}/* minute ticks */
+for(var i=0;i<60;i++){var a=i/60*Math.PI*2;if(i%5==0)continue;if(i==1||i==59){var dp=P(a,257);g.fillStyle='#f6f4ea';g.beginPath();g.arc(dp[0],dp[1],7.5*K,0,7);g.fill();continue}var p=P(a,265),q=P(a,249);g.strokeStyle='#f2f2ee';g.lineWidth=3.6*K;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()}
+/* hour batons & numerals */
+function baton(a,r0,r1,w){var p=P(a,r0),q=P(a,r1);g.strokeStyle='#f6f4ea';g.lineWidth=w*K;g.lineCap='butt';g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()}
+for(var h=0;h<12;h++){var a=h/12*Math.PI*2;
+ if(h==0){g.fillStyle='#f6f4ea';g.beginPath();g.moveTo(C,C-268*K);g.lineTo(C-27*K,C-222*K);g.lineTo(C+27*K,C-222*K);g.closePath();g.fill()}
+ else if(h%3==0)baton(a,265,219,23);
+ else{baton(a,264,227,14);var n=[0,1,2,0,4,5,0,7,8,0,10,11][h],p=P(a,200);lab(String(n),p[0],p[1]+3*K,h==7||h==5?66:62)}}
+/* logo, date window, text */
+lab('IWC',C+138*K,C-35*K,30);g.fillStyle='#f4f4f0';g.font='500 '+13*K+'px Helvetica';g.textAlign='center';g.fillText('SCHAFFHAUSEN',C+132*K,C+34*K);g.font='500 '+10*K+'px Helvetica';
+g.fillText('SWISS',C-37*K,C+236*K);g.fillText('MADE',C+37*K,C+236*K);
+g.fillStyle='#f4f4f4';g.fillRect(C+72*K,C-13*K,76*K,33*K);g.fillRect(C+152*K,C-13*K,40*K,33*K);
+g.strokeStyle='#0a1a38';g.lineWidth=3;g.strokeRect(C+72*K,C-13*K,76*K,33*K);g.strokeRect(C+152*K,C-13*K,40*K,33*K);
+g.fillStyle='#16181c';g.font='500 '+27*K+'px Helvetica';g.textBaseline='middle';g.fillText(DAY,C+110*K,C+5*K);g.fillText(DTE,C+172*K,C+5*K);
+g.shadowBlur=0}
+draw(TH.blue);
+var dt=new T.CanvasTexture(dc);dt.encoding=T.sRGBEncoding;dt.anisotropy=R.capabilities.getMaxAnisotropy();
+var dialM=new T.MeshStandardMaterial({map:dt,metalness:.12,roughness:.55,envMapIntensity:.22});
+
+function setDial(k){draw(TH[k]);dt.needsUpdate=true}
+/* ---- helpers ---- */
+function rr(w,h,r){var s=new T.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+var W=new T.Group();S.add(W);var parts={};
+function add(n,geo,mat,x,y,z,grp){var m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=m.receiveShadow=true;m.name=n;(grp||W).add(m);return m}
+function lathe(pts,seg){return new T.LatheGeometry(pts.map(function(p){return new T.Vector2(p[0],p[1])}),seg||128).rotateX(Math.PI/2)}
+
+/* case: 43 mm, brushed flanks, polished bezel */
+parts.case=add('case',lathe([[0,-6],[20.6,-6],[21.5,-4.8],[21.5,2.6],[21.0,3.3],[19.8,3.3],[19.8,2.2],[19.4,1.6],[0,1.6]]),steel);
+parts.bezel=add('bezel',lathe([[19.4,2.2],[19.8,2.2],[19.8,3.3],[21.0,3.3],[21.5,2.6],[21.5,3.1],[20.9,3.9],[19.6,3.9],[19.4,3.5]]),steelP);
+parts.dial=add('dial',new T.CircleGeometry(19.3,128),dialM,0,0,1.65);
+parts.crystal=add('crystal',lathe([[0,4.3],[10,4.2],[19,3.7],[19.4,3.5],[19.4,3.1],[0,3.1]]),glassM);parts.crystal.castShadow=false;
+/* lugs: tapered, flowing out of the case */
+[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){var X=q[0],Y=q[1],sh=new T.Shape();
+ function p(x,y){return[X*x,Y*y]}
+ var a=p(10.9,12),b=p(10.9,26.3),c=p(11.6,27.8),d=p(13.1,27.8),e=p(14.0,26.8),f=p(15.0,19),h=p(17.2,12);
+ sh.moveTo(a[0],a[1]);sh.lineTo(b[0],b[1]);sh.quadraticCurveTo(b[0],(b[1]+c[1])/2+Y*.9,c[0],c[1]);sh.lineTo(d[0],d[1]);sh.quadraticCurveTo(e[0],d[1],e[0],e[1]);sh.lineTo(f[0],f[1]);sh.lineTo(h[0],h[1]);sh.closePath();
+ var gm=new T.ExtrudeGeometry(sh,{depth:4.6,bevelEnabled:true,bevelSize:.6,bevelThickness:.6,bevelSegments:4,curveSegments:10});gm.translate(0,0,-3.8);
+ add('lug',gm,steel,0,0,0)});
+/* strap hinged on a spring bar through the strap's centre */
+var straps=[];
+[[1,'strapTop'],[-1,'strapBot']].forEach(function(q){var h=new T.Group();h.position.set(0,q[0]*24.5,-1.4);h.name=q[1]+'Hinge';W.add(h);
+ var gm=new T.ExtrudeGeometry(rr(21.6,34,1.6),{depth:3.2,bevelEnabled:true,bevelSize:.4,bevelThickness:.4,bevelSegments:3});gm.translate(0,0,-1.6);
+ add(q[1],gm,rubber,0,q[0]*14.5,0,h);add('springbar',new T.CylinderGeometry(.6,.6,22.8,16).rotateZ(Math.PI/2),steel,0,0,0,h);
+ for(var sd2=-1;sd2<=1;sd2+=2)for(var si=0;si<13;si++){var sm=add('stitch',new T.BoxGeometry(.5,1.7,.2),stitchM,sd2*9.2,q[0]*(4+si*2),1.65,h);stitches.push(sm)}straps.push({h:h,s:q[0]})});
+function setStrap(d){straps.forEach(function(o){o.h.rotation.x=o.s*d*Math.PI/180})}setStrap(-11);
+var PU=[];
+/* crown + pushers: radial, rooted inside the case wall */
+function btn(ang,z,isCrown){var g4=new T.Group();g4.rotation.z=ang;g4.position.z=z;W.add(g4);
+ function cy(n,r,l,x,m){return add(n,new T.CylinderGeometry(r,r,l,40).rotateZ(Math.PI/2),m,x,0,0,g4)}
+ if(isCrown){cy('crownTube',2.4,3.6,20.9,steel);cy('crown',3.2,3.8,23.9,steel);
+  for(var i=0;i<24;i++){var a=i/24*Math.PI*2,r=add('flute',new T.BoxGeometry(3.8,.6,.8),steelP,23.9,Math.sin(a)*3.2,Math.cos(a)*3.2,g4);r.rotation.x=-a}
+  cy('crownCap',2.8,.6,25.9,steelP)}
+ else{cy('pusherTube',1.7,3.4,20.9,steel);var ms=[cy('pusher',1.2,2.6,23.3,steelP),cy('pusherHead',1.75,2.2,25.0,steelP),add('pusherRim',new T.TorusGeometry(1.7,.26,10,32).rotateY(Math.PI/2),steelP,26.2,0,0,g4)];ms.forEach(function(m){m.userData.bx=m.position.x});PU.push({m:ms,t:-1e9})}}
+btn(0,.4,true);btn(.55,.6,false);btn(-.55,.6,false);
+/* hands: tapered swords, lume centre */
+function poly(pts,mat,d,z){var s=new T.Shape();pts.forEach(function(p,i){i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1])});s.closePath();var m=new T.Mesh(new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),mat);m.position.z=z;m.castShadow=true;return m}
+function hand(len,w,tail,ang,z,name){var g2=new T.Group();
+ g2.add(poly([[0,len],[w/2,len*.1],[w*.38,-tail],[-w*.38,-tail],[-w/2,len*.1]],darkM,.3,0));
+ g2.add(poly([[0,len*.94],[w*.38,len*.1],[w*.3,0],[-w*.3,0],[-w*.38,len*.1]],lumeM,.2,.32));
+ g2.position.z=z;g2.rotation.z=-ang;g2.name=name;W.add(g2);return g2}
+parts.hr=hand(10.4,3.1,1.4,-0.976,2.0,'hourHand');
+parts.mn=hand(17.4,2.8,1.8,0.864,2.7,'minuteHand');
+parts.cs=new T.Group();parts.cs.name='chronoHand';parts.cs.add(poly([[0,18.4],[.2,17],[.3,-4.8],[-.3,-4.8],[-.2,17]],lumeM,.25,3.3));W.add(parts.cs);
+function leaf(x,y,ang,len,w,mat,n){var g3=new T.Group();g3.add(poly([[0,len],[w/2,len*.35],[0,-.6],[-w/2,len*.35]],mat,.2,0));g3.position.set(x,y,2.5);g3.rotation.z=-ang;g3.name=n;W.add(g3);return g3}
+parts.s1=leaf(0,8.4,0,4.2,1.1,lumeM,'min30Hand');parts.s2=leaf(0,-8.8,0,3.6,1.1,lumeM,'hr12Hand');parts.s3=leaf(-9.1,.4,-2.2,5.0,1.2,redM,'secHand');
+[[0,8.4],[-9.1,.4],[0,-8.8],[0,0]].forEach(function(p,i){add('pin',new T.CylinderGeometry(i==3?1.1:.7,i==3?1.1:.7,.5,24).rotateX(Math.PI/2),steelP,p[0],p[1],i==3?3.6:2.7)});
+
+/* ground shadow */
+var gp=new T.Mesh(new T.PlaneGeometry(400,400),new T.ShadowMaterial({opacity:.6}));gp.position.z=-14;gp.receiveShadow=true;S.add(gp);
+var L=new T.DirectionalLight(0xffffff,1.1);L.position.set(-40,70,90);L.castShadow=true;L.shadow.mapSize.set(2048,2048);var sc=L.shadow.camera;sc.left=-70;sc.right=70;sc.top=70;sc.bottom=-70;sc.far=300;L.shadow.bias=-.0005;L.shadow.normalBias=.03;S.add(L);
+S.add(new T.HemisphereLight(0xffffff,0x778,0.35));
+
+/* ---- orbit ---- */
+var th=0,ph=0,dist=210,tt=0,tp=0,td=210,auto=true,drag=false,lx=0,ly=0,ptrs={},pd=0,explode=0,tex=0;
+function setView(a,b){tt=a;tp=b}
+cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptrs[e.pointerId]=[e.clientX,e.clientY];drag=true;auto=false;lx=e.clientX;ly=e.clientY;cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',function(e){if(!ptrs[e.pointerId])return;ptrs[e.pointerId]=[e.clientX,e.clientY];var ks=Object.keys(ptrs);
+ if(ks.length==2){var a=ptrs[ks[0]],b=ptrs[ks[1]],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)td=Math.min(400,Math.max(70,td*pd/d));pd=d;return}
+ tt-=(e.clientX-lx)*.008;tp=Math.max(-1.4,Math.min(1.4,tp-(e.clientY-ly)*.008));lx=e.clientX;ly=e.clientY});
+function up(e){delete ptrs[e.pointerId];pd=0;drag=false;cv.style.cursor='grab'}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',function(e){e.preventDefault();td=Math.min(400,Math.max(70,td*(1+e.deltaY*.001)))},{passive:false});
+$('bv').onclick=function(){setView(0,0);td=210;auto=false};
+$('bs').onclick=function(){setView(Math.PI/2*.92,.12);td=190;auto=false};
+$('bx').onclick=function(){tex=tex?0:1;$('bx').textContent=tex?'Assemble':'Exploded'};
+$('br').onclick=function(){auto=!auto};
+$('tp').onclick=function(){var p=$('p'),h=p.style.display==='none';p.style.display=h?'flex':'none';$('tp').textContent=h?'Hide options':'Show options'};
+
+/* ---- resize/render ---- */
+function rs(){var w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<.8?44:30;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();
+var base={};W.traverse(function(o){if(o.isMesh||o.isGroup)base[o.id]=o.position.z});
+var exZ={case:0,bezel:14,dial:5,crystal:24,hr:9,mn:13,cs:17,s1:11,s2:11,s3:11};
+var ch={run:false,el:0,t0:0,b3:-2.11};
+function fmt(e){var m=Math.floor(e/60000),q=(e/1000)%60;return(m<10?'0':'')+m+':'+(q<10?'0':'')+q.toFixed(1)}
+function startStop(){var n=performance.now();if(ch.run){ch.el+=n-ch.t0;ch.run=false}else{ch.t0=n;ch.run=true}PU[0].t=n;$('bc').textContent=ch.run?'Chrono stop':'Chrono start'}
+function resetCh(){ch.run=false;ch.el=0;ch.b3=0;PU[1].t=performance.now();$('bc').textContent='Chrono start'}
+var t0=performance.now();
+function loop(){var tm=(performance.now()-t0)/1000;
+ if(auto)tt+=.006;th+=(tt-th)*.1;ph+=(tp-ph)*.1;dist+=(td-dist)*.1;explode+=(tex-explode)*.08;
+ cam.position.set(Math.sin(th)*Math.cos(ph)*dist,Math.sin(ph)*dist,Math.cos(th)*Math.cos(ph)*dist);cam.lookAt(0,0,0);cam.up.set(0,1,0);
+ ['dial','crystal','bezel'].forEach(function(n){parts[n].position.z=({dial:1.65,crystal:0,bezel:0})[n]+explode*exZ[n]});
+ ['hr','mn','cs','s1','s2','s3'].forEach(function(n){var b={hr:2.2,mn:2.6,cs:0,s1:2.5,s2:2.5,s3:2.5}[n];parts[n].position.z=(n=='cs'?0:b)+explode*exZ[n]});
+ var nw=performance.now(),e=ch.run?ch.el+nw-ch.t0:ch.el;
+ parts.cs.rotation.z=-(e/1000%60)*Math.PI/30;parts.s1.rotation.z=-(e/60000%30)/30*Math.PI*2;var cd=new Date(),ms=cd.getSeconds()+cd.getMilliseconds()/1000,mi=cd.getMinutes()+ms/60,hh=cd.getHours()%12+mi/60;parts.s3.rotation.z=-ms*Math.PI/30;parts.s2.rotation.z=-e/43200000*Math.PI*2;parts.mn.rotation.z=-mi*Math.PI/30;parts.hr.rotation.z=-hh*Math.PI/6;
+ PU.forEach(function(o){var d=Math.max(0,1-(nw-o.t)/200)*.9;o.m.forEach(function(q){q.position.x=q.userData.bx-d})});
+ $('ch').textContent=fmt(e);
+ R.render(S,cam);requestAnimationFrame(loop)}
+loop();
+
+var SC={black:[0x0c0c0e,.55],brown:[0x5b3522,.62],dark:[0x0d0703,.58]};
+document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){var c=SC[b.dataset.s];rubber.color.setHex(c[0]);rubber.roughness=c[1];stitches.forEach(function(m){m.visible=b.dataset.s!='black'});mark('[data-s]',b)}});
+var rc=new T.Raycaster(),mv=new T.Vector2(),sx=0,sy=0;
+cv.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY});
+cv.addEventListener('click',function(e){if(Math.hypot(e.clientX-sx,e.clientY-sy)>6)return;mv.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);rc.setFromCamera(mv,cam);var h=-1;PU.forEach(function(o,i){if(rc.intersectObjects(o.m).length)h=i});if(h==0)startStop();else if(h==1)resetCh()});
+$('bc').onclick=startStop;$('bz').onclick=resetCh;$('sa').oninput=function(){setStrap(+this.value)};
+function mark(sel,b){document.querySelectorAll(sel).forEach(function(x){x.classList.toggle('on',x===b)})}
+document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){setDial(b.dataset.d);mark('[data-d]',b)}});
+var BG={light:0xe9ebee,navy:0x0b1730,black:0x000000};
+document.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){var k=b.dataset.g;S.background=new T.Color(BG[k]);gp.material.opacity=k=='light'?.22:.6;document.body.style.color=k=='light'?'':'#eceef1';mark('[data-g]',b)}});
+/* ---- STL export (ASCII; world-space, mm) ---- */
+function stl(){W.updateMatrixWorld(true);var out=['solid iwc_pilot_chronograph_43'],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),n=new T.Vector3(),cnt=0;
+ W.traverse(function(o){if(!o.isMesh||!o.visible||o===parts.crystal)return;var gm=o.geometry,pos=gm.attributes.position,ix=gm.index,m=o.matrixWorld,nT=ix?ix.count/3:pos.count/3;
+  for(var i=0;i<nT;i++){var i0=ix?ix.getX(i*3):i*3,i1=ix?ix.getX(i*3+1):i*3+1,i2=ix?ix.getX(i*3+2):i*3+2;
+   a.fromBufferAttribute(pos,i0).applyMatrix4(m);b.fromBufferAttribute(pos,i1).applyMatrix4(m);c.fromBufferAttribute(pos,i2).applyMatrix4(m);
+   n.subVectors(c,b).cross(new T.Vector3().subVectors(a,b)).normalize();if(isNaN(n.x))continue;
+   out.push('facet normal '+n.x.toFixed(5)+' '+n.y.toFixed(5)+' '+n.z.toFixed(5),' outer loop');
+   [a,b,c].forEach(function(v){out.push('  vertex '+v.x.toFixed(4)+' '+v.y.toFixed(4)+' '+v.z.toFixed(4))});out.push(' endloop','endfacet');cnt++}});
+ out.push('endsolid iwc_pilot_chronograph_43');return{txt:out.join('\n'),n:cnt}}
+$('be').onclick=async function(){var r=stl(),fn='IWC_Pilot_Chronograph_43.stl.txt';
+ try{var d=await (window.claude&&claude.use?claude.use('downloads'):null);
+  if(d){await d.save({filename:fn,data:r.txt});$('s').textContent=r.n.toLocaleString()+' triangles exported (rename .stl.txt → .stl)';return}}catch(e){if(e&&e.code=='declined')return}
+ var u=URL.createObjectURL(new Blob([r.txt],{type:'model/stl'})),l=document.createElement('a');l.href=u;l.download='IWC_Pilot_Chronograph_43.stl';document.body.appendChild(l);l.click();l.remove();$('s').textContent=r.n.toLocaleString()+' triangles exported'};
+$('m').textContent='Rendered with WebGL2 · PBR + soft shadows';
+$('s').textContent='43 mm · stainless steel · blue dial · rubber strap';
+})();
+</script></body></html>
